@@ -1,36 +1,48 @@
 <div align="center">
 
-# GV100 Tuner Studio (`v0.3`)
+# GV100 Tuner Studio (`v0.4`)
 
 **RAM-Only Quad-Unlock & Real-Time V/F Curve Suite for NVIDIA GV100 / Tesla V100 on Windows**
 
 [![Language](https://img.shields.io/badge/Language-English%20%7C%20%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-2F81F7)](#)
-[![Release](https://img.shields.io/badge/Release-v0.3%20(Preview)-2EA043)](#changelog)
+[![Release](https://img.shields.io/badge/Release-v0.4-2EA043)](#changelog)
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64-0078D6)](#)
-[![Architecture](https://img.shields.io/badge/GPU-NVIDIA%20Volta%20GV100-76B900)](#validation-matrix--known-boundaries)
+[![Architecture](https://img.shields.io/badge/GPU-NVIDIA%20Volta%20GV100%20(Single%2FMulti--GPU)-76B900)](#validation-matrix--known-boundaries)
 [![SPI Flash](https://img.shields.io/badge/SPI%20Flash-Zero%20Write%20(100%25%20RAM--Only)-success)](#architecture--security-design)
-[![Kernel Residency](https://img.shields.io/badge/Runtime%20Drivers-Zero%20Resident-informational)](#architecture--security-design)
+[![Anti-Cheat Friendly](https://img.shields.io/badge/3--Axis%20Mode-Zero%20Driver%20%2F%20No%20Test--Signing-informational)](#quickstart-two-tier-workflow)
 
 **English** | **[简体中文](README_ZH.md)**
 
-*Core Boost Cap `±500 MHz` · Real-Time V/F Curve Offset `±300 MHz` (Hardware 127-pt Graph) · HBM2 35-Step Whitelist (`648–1107 MHz`) · Power Limit `±33%` (with RAM-Only InfoROM PPO `0xFD` Clearer)*
+*Core Boost Cap `±500 MHz` · Real-Time V/F Curve Offset `±300 MHz` (Hardware 127-pt Graph) · Power Limit `±33%` (with RAM-Only InfoROM PPO `0xFD` Clearer) · HBM2 35-Step Whitelist (`648–1107 MHz`)*
 
 </div>
 
 ---
 
-## Screenshots
+## Screenshots (`v0.4`)
 
 <p align="center">
-  <img src="assets/tab_vf_curve_preview_v03.png" alt="V/F Curve Editor Tab with Live 127-Point Hardware Graph" width="92%" />
+  <img src="assets/quickstart_v04.png" alt="First-Launch 3-Step Out-of-the-Box QuickStart Modal" width="76%" />
   <br />
-  <em>Dedicated <b>V/F Curve</b> Tab: Live 127-point hardware curve (NvAPI <code>0x21537AD4</code>), stock vs. active vs. draft preview curves, temperature-aware <code>VRel</code> voltage wall, and interactive hover crosshair inspector.</em>
+  <em><b>NEW · First-Launch 3-Step Out-of-the-Box QuickStart</b>: Automatically locks onto your V100 (skipping display GPUs), dumps a clean stock VBIOS backup, checks your active injection channel, and offers one-click staging of the driverless Gaming 3-Axis preset.</em>
 </p>
 
 <p align="center">
-  <img src="assets/tab_tune_v03.png" alt="Tuning Workbench Tab" width="92%" />
+  <img src="assets/tab_tune_v04.png" alt="Tuning Workbench Tab" width="92%" />
   <br />
-  <em><b>Tuning</b> Workbench: Zoned safe/over-threshold sliders, 3-step boot-apply workflow, live KPI telemetry (SM / VDDC / Power / Measured HBM2 / ECC), and 5-column Live vs. Boot vs. Draft comparison.</em>
+  <em><b>Tuning Workbench</b>: Target GPU PCI BDF switcher, <code>? Guide</code> shortcut, 4 tiered presets (Stock / ★ Gaming Driverless 3-Axis / Research Full 4-Axis / Eco Driverless), plus GRID-aware Hot-Reload and Read-Only Meter buttons.</em>
+</p>
+
+<p align="center">
+  <img src="assets/tab_vf_curve_v04.png" alt="V/F Curve Editor Tab with Live 127-Point Hardware Graph" width="92%" />
+  <br />
+  <em><b>V/F Curve Tab</b>: Live 127-point hardware curve (NvAPI <code>0x21537AD4</code>), stock vs. active vs. draft preview curves, temperature-aware <code>VRel</code> voltage wall, and interactive hover crosshair inspector.</em>
+</p>
+
+<p align="center">
+  <img src="assets/tab_hw_v04.png" alt="Devices & Drivers Tab with Multi-GPU Table and Channel Switcher" width="92%" />
+  <br />
+  <em><b>Devices &amp; Drivers Tab</b>: Dual VBIOS injection channel switcher (Native Class Key vs. <code>gv100vbios.sys</code>), Multi-V100 sync toggle, driver-reinstall drift detector, and clickable detected NVIDIA GPU table.</em>
 </p>
 
 ---
@@ -41,15 +53,15 @@ NVIDIA Tesla V100 (Volta / GV100 — 5,120 CUDA cores, 640 Tensor cores, 4096-bi
 
 1. **Core Boost Cap (`1530 MHz`)**: Factory VPState / P0 / `clkprog` caps prevent GPCCLK from scaling beyond `1530 MHz` (Apps `1312 MHz`).
 2. **Locked V/F Curve & `1785 MHz` `VRel` Wall**: Even after raising the boost cap to `1912 MHz`, V100 stalls around `~1785 MHz` with `PerfCap = VRel`. Reverse-engineering the GV100 VBIOS (`VOLT_RAIL P[26]`, `VFE equ[0]`, `CLK_DOMAIN C[2]`) proved that V100 enforces a reliability voltage wall of $V_{\mathrm{Rel}}(T) = \operatorname{clamp}(1139.84375 - 1.09375 \cdot T,\ 1025.0,\ 1068.75)\ \text{mV}$ while locking `CLK_DOMAIN[0]` GPCCLK `freqDeltaMin/Max` to `[0, 0]`. Patching just those 4 bytes in RAM unlocks full `±500 MHz` NvAPI / Afterburner V/F curve shifting — letting V100 exceed **`2.0 GHz`** inside stock `1.068 V` without overvolting!
-3. **Locked HBM2 Memory Clocks (`877.5 MHz`)**: NVIDIA exposes no HBM2 OC API on V100, and repeated hot-switching on Windows risks HBM2 desync and uncorrectable ECC DBE.
-4. **Two-Tier Power Limit (`300 W` Lock)**: Older VBIOS revisions trigger `nvlddmkm`'s `WAR1` `300 W` clamp (`CL <= 0x015A30DD`), and decommissioned datacenter SXM2 cards often carry a persistent InfoROM `PPO` (`0xFD`) `300 W` client cap written by a previous BMC/OOB controller.
+3. **Two-Tier Power Limit (`300 W` Lock)**: Older VBIOS revisions trigger `nvlddmkm`'s `WAR1` `300 W` clamp (`CL <= 0x015A30DD`), and decommissioned datacenter SXM2 cards often carry a persistent InfoROM `PPO` (`0xFD`) `300 W` client cap written by a previous BMC/OOB controller.
+4. **Locked HBM2 Memory Clocks (`877.5 MHz`)**: NVIDIA exposes no HBM2 OC API on V100, and repeated hot-switching on Windows risks HBM2 desync and uncorrectable ECC DBE.
 
-**GV100 Tuner Studio** solves all four with a **100% reversible, zero-SPI-flash, zero-resident-driver** workflow:
+**GV100 Tuner Studio `v0.4`** unlocks all four with a **100% reversible, zero-SPI-flash, two-tier** workflow:
 
-- **Zero Physical SPI Flash Writes**: Every VBIOS patch, PPO override, HBM2 frequency step, and V/F offset operates strictly in volatile memory. Removing the tool or rebooting to stock restores factory behavior 100%.
-- **Zero Resident Custom Kernel Drivers**: Both micro-drivers (`gv100vbios.sys` and `gv100hbm_locked.sys`) execute once at startup via the self-contained `GV100_Tuner_Studio.exe --boot-apply` engine and are immediately `sc stop`-unloaded from kernel memory.
-- **Anti-BYOVD Hardening**: Zero `IoCreateDevice`, zero symbolic links, zero IOCTLs — user mode can never pass arbitrary physical addresses or raw register values. `gv100hbm_locked.sys` enforces a strict 35-step lookup table, ephemeral BAR0 mapping (`< 30 ms`), and a `REG_OPTION_VOLATILE` once-per-boot kernel guard.
-- **Real-Time 5 ms V/F Tuning**: Once the Plan A RAM-only VBIOS patch is active, V/F curve offsets apply live in pure user mode via `NvAPI_GPU_SetPstates20` (`0x0F4DAE6B`) with zero reboot and live 127-point visual feedback.
+- **Zero Physical SPI Flash Writes**: Every VBIOS override, PPO clear, V/F offset, and HBM2 frequency step stays strictly in volatile memory or Windows registry. Reverting to stock or cold-power-cycling restores factory hardware state 100%.
+- **Anti-Cheat Friendly 3-Axis Mode (`v0.4` Default — Zero Driver, Zero Test-Signing)**: Core Cap + Power Limit + Plan A V/F Curve Unlock now default to Windows' native `Control\Class\{4d36e968-...}\000X\vbios` registry channel. **No third-party `.sys` driver and no `testsigning on` required**, keeping Secure Boot, HVCI, and BattlEye / EAC anti-cheat games intact — plus ~3-second **`pnputil` Hot-Reload (no reboot)** on consumer/modded WDDM drivers.
+- **Full 4-Axis Mode with Zero Resident Drivers**: When overclocking HBM2 (4th axis) or running on hosts with shutdown `pnputil /remove-device` scripts, both anti-BYOVD micro-drivers (`gv100vbios.sys` and `gv100hbm_locked.sys`) execute once at startup via `GV100_Tuner_Studio.exe --boot-apply` and are immediately `sc stop`-unloaded from kernel memory.
+- **Universal Multi-Segment VBIOS Engine & Heterogeneous Multi-GPU Isolation**: Full `55AA/PCIR` + `VN/NPDS` chain walker natively supports `88.00.13.00.02`, `88.00.4F.00.09`, and arbitrary standard GV100 ROM layouts; every subsystem targets whitelisted V100s strictly by PCI BDF, safely skipping consumer display GPUs (e.g., GTX 960 + 2× V100 dual-driver hosts).
 
 ---
 
@@ -66,7 +78,7 @@ All tests were executed on a **`Tesla V100-SXM2-16GB` (`10DE:1DB1`)**, VBIOS `88
 | **Quad-Unlock 2.0 GHz OC** *(silicon-dependent)* (`2010 / 1026 / 351 W / +225`) | **`94.70 TFLOPS` (+21.4%)** | **`0.2808 TF/W`** | **`19.68 TFLOPS` (+27.6%)** | **`1,034.1 GB/s`** | **`~16,200` (+20.0%)** | **634/634 chunks SHA-256 `0` mismatch** + `2002 MHz @ 1.0625 V` peak verify · `0/0` ECC |
 
 > [!TIP]
-> **Notice the efficiency win of V/F Curve Shifting**: Moving from `1912 / 350 W / VF +0` (`85.57 TFLOPS`) to `2010 / 351 W / VF +225` (`94.70 TFLOPS`) adds **`+9.13 TFLOPS` (+10.7%) at the exact same ~338 W power envelope**, because raising the V/F curve delivers higher SM clocks at lower voltage (`0.91–1.01 V` under heavy load) before hitting the power limit!
+> **Why V/F Curve Shifting Improves Both Speed and Efficiency**: Moving from `1912 / 350 W / VF +0` (`85.57 TFLOPS`) to `2010 / 351 W / VF +225` (`94.70 TFLOPS`) adds **`+9.13 TFLOPS` (+10.7%) at the exact same ~338 W power envelope**, delivering higher SM clocks at lower voltage before hitting the power wall. Community testing in Time Spy and PUBG also confirmed strong real-world core clock gains using just the driverless 3-axis mode (`HBM2` left at stock `877.5 MHz`).
 
 ---
 
@@ -74,44 +86,47 @@ All tests were executed on a **`Tesla V100-SXM2-16GB` (`10DE:1DB1`)**, VBIOS `88
 
 | Component | Layer | Responsibility & Security Properties |
 | :--- | :--- | :--- |
-| **`GV100_Tuner_Studio.exe`** | Portable GUI + Headless Boot Engine (`--boot-apply`) | Single-file dark HiDPI app (no Python installation required). Houses 4 peer tabs (**Tuning**, **V/F Curve**, **Devices & Drivers**, **Logs**), background NVML + NvAPI telemetry, zoned safety sliders, mandatory Over-Threshold Risk Disclaimer modal, and headless `\GV100Tuner_BootApplyOnce` execution. |
-| **Dynamic BIT VBIOS Patcher** | Pure User Mode (Built-in) | Parses NVIDIA BIT tables dynamically (`BIT['i']`, `BIT_P[0/11/14/15]`, `BIT_C[2/3/6]`). Patches core boost cap (`±500 MHz`, auto-lifting `BIT_C[3] clkprog` above `1912 MHz`), power limit (`±33%`, auto `WAR1 bypass` for `CL <= 0x015A30DD`), and **Plan A `BIT_C[2]` GPCCLK `±500 MHz` V/F OC unlock**, recomputing all 8-bit PCI Option ROM & NPDS checksums. |
-| **NvAPI V/F Curve Controller** | Pure User Mode (Built-in) | Reads all 127 hardware V/F points (`0x21537AD4`), live VDDC (`0x465F9BCF`), and PerfCap (`0x3D358A0C`); applies live V/F offsets via `NvAPI_GPU_SetPstates20` (`0x0F4DAE6B`) in ~5 ms and persists automatically on boot. |
-| **Cross-Version PPO (`0xFD`) Clearer** | Pure User Mode (Built-in) | Locates `nvml.dll` in `DriverStore`, resolves `nvmlInternalGetExportTable` GUID `{6C3EFEC4-8FC9-4E6C-A327-EE696E12F7C4}` dynamically across driver versions, and verifies **`RmControl 0x2080E61E flags == 0` in memory** (proving RAM+PMU only, never SPI Flash) before clearing `0xFD`. |
-| **User-Mode VBIOS Extractor** | Pure User Mode (Built-in) | Calls `NvAPI_GPU_GetVbiosImage` via `nvapi64.dll` to dump a clean bare `55 AA` stock VBIOS image without `nvflash`. |
-| **`gv100vbios.sys` (`v1.2.0.0`)** | System-Start Micro-Driver (`Start=1`, auto-unloaded) | Injects verified VBIOS image into `nvlddmkm` registry read during GPU init; `AutoDisarm=1` single-shot guard; zero IOCTL, zero MMIO; passes **HVCI static PE audit** (`/GS`, `/GUARD:CF`, `/INTEGRITYCHECK`, `POOL_NX_OPTIN=1`, `0x1000` alignment, zero RWX) and WDK `InfVerif /v /u`. |
-| **`gv100hbm_locked.sys` (`v1.2.0.0`)** | Demand-Start Micro-Driver (`Start=3`, auto-unloaded) | Enumerates 14 whitelisted GV100 PCI IDs and checks `PMC_BOOT_0` (`0x14000000` Volta mask); strict 35-step symmetric HBM2 PLL table (`NDIV=48..82`, `648.0–1107.0 MHz`, `13.5 MHz` step); kernel `RuntimeBootGuard` volatile lock; zero IOCTL; passes **HVCI static PE audit** and WDK `InfVerif /v /u`. |
+| **`GV100_Tuner_Studio.exe`** | Portable GUI + Headless Boot Engine (`--boot-apply`) | Single-file dark HiDPI app (no Python required). Houses 4 peer tabs (**Tuning**, **V/F Curve**, **Devices & Drivers**, **Logs**), a first-launch **3-Step QuickStart modal**, multi-GPU PCI BDF selector, dual VBIOS channel switcher, driver-reinstall drift detector, GRID hot-reload safety guard, and hang-proof bounded `--boot-apply` execution. |
+| **Universal Chain-Walking BIT VBIOS Patcher** | Pure User Mode (Built-in) | Walks the entire `55AA/PCIR` + `VN/NPDS (ct=0xE0)` segment chain with zero hardcoded segment sizes and strict coverage verification; dynamically parses `BIT['i']`, `BIT_P[0/11/14/15]`, `BIT_C[2/3/6]`, logs a transparent BIT table changelog (Core Cap `±500 MHz` + `clkprog`, Power `±33%` + `WAR1 bypass`, Plan A `BIT_C[2]` 4-byte `±500 MHz` V/F unlock), and bounds-checks OEM `tgp_index`. |
+| **Native Class-Key & Hot-Reload Engine** | Pure User Mode (Built-in, Default) | Maps `Enum\PCI` ↔ `Control\Class\{4d36e968-...}\000X` per V100 BDF to persist `vbios` with zero kernel drivers; supports ~3s `pnputil /restart-device` hot-reload/rollback on consumer/modded WDDM drivers while automatically blocking official NVIDIA GRID drivers (`nvgrid*.cat`/`nvdm*.cat`) to prevent Code 31. |
+| **Multi-GPU NvAPI V/F Curve Controller** | Pure User Mode (Built-in) | Matches each target V100 by PCI Bus/Slot (never hitting display GPUs at index 0); reads all 127 hardware V/F points (`0x21537AD4`), live VDDC (`0x465F9BCF`), and PerfCap (`0x3D358A0C`); applies live V/F offsets in ~5 ms with optional multi-V100 sync. |
+| **Cross-Version Multi-GPU PPO (`0xFD`) Clearer** | Pure User Mode (Built-in) | Handles dual-driver `nvml.dll` hosts cleanly, resolves `nvmlInternalGetExportTable` dynamically, binds by PCI BDF, and proves **`RmControl 0x2080E61E flags == 0` in memory** (RAM+PMU only, never SPI Flash) before clearing `0xFD`. |
+| **Multi-GPU User-Mode VBIOS Extractor** | Pure User Mode (Built-in) | Auto-runs on first launch per V100 BDF via `NvAPI_GPU_GetVbiosImage`, dumping a clean bare `55 AA` stock VBIOS backup without `nvflash`. |
+| **`gv100vbios.sys` (`v1.2.0.0`)** | Optional System-Start Micro-Driver (`Start=1`, auto-unloaded) | Optional fallback for hosts running shutdown `pnputil /remove-device` scripts or wanting Safe Mode auto-bypass; `AutoDisarm` guard (multi-GPU aware); zero IOCTL, zero MMIO; passes **HVCI static PE audit** and WDK `InfVerif /v /u`. |
+| **`gv100hbm_locked.sys` (`v1.2.0.0`)** | Optional Demand-Start Micro-Driver (`Start=3`, auto-unloaded) | Required only for 4th-axis HBM2 overclocking; checks 14 whitelisted GV100 PCI IDs + `PMC_BOOT_0` (`0x14000000`); strict 35-step symmetric HBM2 PLL table (`648.0–1107.0 MHz`); volatile `RuntimeBootGuard` once-per-boot lock (with `MeteredThisBoot` flag preventing stale frequency readings across reboots); zero IOCTL; passes **HVCI static PE audit** and WDK `InfVerif /v /u`. |
 
 ---
 
 ## Validation Matrix & Known Boundaries
 
-We believe in full transparency between **implemented code coverage** and **hardware-verified coverage**:
+We maintain full transparency between **implemented code coverage** and **hardware-verified coverage**:
 
 | Dimension | Implemented Scope | Hardware-Verified Status |
 | :--- | :--- | :--- |
-| **GV100 SKU Whitelist** | 14 GV100 / V100 PCI IDs (`1DB1`, `1DB2`, `1DB3`, `1DB4`, `1DB5`, `1DB6`, `1DB7`, `1DB8`, `1DBA`, `1DF0`, `1DF2`, `1DF5`, `1DF6`, `1D81`) | Verified on **`10DE:1DB1` (Tesla V100-SXM2-16GB)**, VBIOS `88.00.13.00.02`. Community testing welcome on PCIe / 32GB / V100S! |
-| **NVIDIA Driver Compatibility** | Cross-version dynamic `nvmlInternalGetExportTable` + NvAPI query | Verified on **`NVIDIA GRID 582.78`** (Windows 11 x64). |
-| **Core V/F Curve Offset** | `±500 MHz` driver range; GUI `-300 ~ +300 MHz` | • **`+150 MHz` / `+180 MHz`**: Verified safe sweet spot (`91.30 / 92.21 TF`, zero SHA-256 mismatch)<br>• **`+225 MHz` (2010 MHz cap)**: Verified on golden sample (`94.70 TF`, Time Spy `16,200`, `0/634` mismatch) — **silicon-dependent**; always test live with **Apply Now** before saving to boot! |
+| **GV100 SKUs & Multi-GPU** | 14 GV100 / V100 PCI IDs (`1DB1`, `1DB2`, `1DB3`, `1DB4`, `1DB5`, `1DB6`, `1DB7`, `1DB8`, `1DBA`, `1DF0`, `1DF2`, `1DF5`, `1DF6`, `1D81`) + heterogeneous multi-GPU coexistence | • Fully hardware-verified on **`10DE:1DB1` (Tesla V100-SXM2-16GB)**<br>• Dual-driver multi-GPU pipeline fixed & regression-tested against community **`GTX 960 display + 2× V100`** topology. Community testing welcome on PCIe / 32GB / V100S! |
+| **VBIOS Compatibility** | Dynamic multi-segment `55AA/PCIR` + `VN/NPDS` chain walker & BIT parser (zero hardcoded offsets/sizes) | • **`88.00.13.00.02`** (323,584 B): Hardware-verified across all 4 axes<br>• **`88.00.4F.00.09`** (327,680 B): **100% bit-exact (327,680 / 327,680 bytes, 0 diffs)** verified against real community stock & booted patched ROMs<br>• Other standard GV100 BIT VBIOS revisions supported automatically with full pre-save checksum validation |
+| **Driver Branches & Hot-Reload** | Cross-version NVML/NvAPI + `InfPath`/`CatalogFile` branch classifier | • **`NVIDIA GRID 582.78`** (`nvgridsw.CAT`, Win11 x64): Full 4-axis hardware-verified; **`pnputil /restart-device` hot-reload is NOT supported by GRID drivers** (triggers `DxgKrnl Event 456` / Code 31) — automatically blocked in `v0.4`; use normal reboot<br>• **Consumer / Modded WDDM drivers (e.g., RainCandy RTCSE 582.41)**: Community hardware-verified for native Class-key writes & 2–3s `pnputil` hot-reload / rollback |
+| **Core V/F Curve Offset** | `±500 MHz` driver range; GUI `-300 ~ +300 MHz` | • **`+150 MHz` / `+180 MHz`**: Verified safe sweet spot (`91.30 / 92.21 TF`, zero SHA-256 mismatch)<br>• **`+225 MHz` (2010 MHz cap)**: Verified on golden sample (`94.70 TF`, Time Spy `16,200`, `0/634` mismatch) — **silicon-dependent**; always test live with **Apply Live** before saving! |
 | **HBM2 35-Step Table** | `#1..#35` (`648.0–1107.0 MHz`, `#18` = `877.5 MHz` stock) | • **`1026.0 MHz (#29)`**: Recommended safe ceiling (`1,500` rounds / `56.7 TiB`, `0` errors)<br>• **`810.0 MHz (#13)`**: Verified Eco downclock (`808.5 GB/s`, `20` rounds `0` errors)<br>• **`1053.0 MHz (#31)`**: **Known fail point** on test unit (`FBPA 7` ECC DBE + retired page + `0x116`) |
-| **HVCI (Memory Integrity)** | Static PE audit compliant | Pending runtime test once Microsoft EV Attestation Signing is completed. |
+| **HVCI & Secure Boot** | Static PE audit compliant; **3-Axis Driverless Mode is fully compatible with Secure Boot ON & HVCI ON** | Runtime HVCI testing for optional HBM2 micro-driver pending Microsoft EV Attestation Signing; 3-Axis Native Class-Key mode works today with `Secure Boot ON + HVCI ON`. |
 
 ---
 
-## Release Package Contents (`V0.3`)
+## Release Package Contents (`V0.4`)
 
 ```text
-V0.3/
-├── GV100_Tuner_Studio.exe                  # Standalone GUI + --boot-apply engine (v0.3, 10.1 MB)
+V0.4/
+├── GV100_Tuner_Studio.exe                  # Standalone GUI + --boot-apply engine (v0.4, 10.2 MB)
 ├── README.md                               # English documentation (this file)
 ├── README_ZH.md                            # 简体中文文档
 ├── RELEASE_NOTES.md                        # Bilingual GitHub Release Notes
 ├── SHA256SUMS.txt                          # SHA-256 verification manifest for all files
-├── assets/                                 # Real-hardware v0.3 GUI screenshots
-│   ├── tab_tune_v03.png
-│   ├── tab_vf_curve_preview_v03.png
-│   └── tab_vf_curve_live225_v03.png
-├── drivers/
+├── assets/                                 # Real-hardware v0.4 GUI screenshots
+│   ├── quickstart_v04.png
+│   ├── tab_tune_v04.png
+│   ├── tab_vf_curve_v04.png
+│   └── tab_hw_v04.png
+├── drivers/                                # Optional: ONLY needed for 4th-axis HBM2 OC or shutdown-remove scripts
 │   ├── unsigned/                           # Clean unsigned v1.2.0.0 kernel micro-drivers (NotSigned)
 │   │   ├── gv100vbios.sys / .inf
 │   │   └── gv100hbm_locked.sys / .inf
@@ -119,39 +134,48 @@ V0.3/
 │       ├── gv100vbios_attestation.cab
 │       └── gv100hbm_locked_attestation.cab
 └── tools/
-    ├── restore_stock_env.ps1               # Complete driver/task uninstall & clean stock restore
+    ├── restore_stock_env.ps1               # Uninstalls drivers/tasks/Class keys & restores ECC on V100s only
     ├── pause_gpu_tuner.ps1                 # Lossless pause (keeps boot_profile.json) for CPU OC / maintenance
     └── resume_gpu_tuner.ps1                # One-click resume after reconnecting V100
 ```
 
 > [!IMPORTANT]
-> **Driver Signing Notice (`v0.3` Preview)**:  
-> The binaries in `drivers/unsigned/` are **clean unsigned (`NotSigned`) builds** pending Microsoft Partner Center (EV) Attestation Signing.
-> - **Preview Requirement**: Enable Windows Test Signing (`bcdedit /set testsigning on` with `Secure Boot OFF`) on a dedicated test machine, sign both `.sys` files using your own local test certificate, and import that cert into `LocalMachine\Root` and `LocalMachine\TrustedPublisher`.
-> - **Never use leaked or expired third-party certificates**: They fail `Secure Boot ON` and are blacklisted by AV and kernel anti-cheat systems.
+> **Driverless Mode vs. Optional Micro-Driver Signing**:  
+> - **Gaming / Daily 3-Axis Mode (Core Cap + Power + V/F Curve)**: **You do NOT need `drivers/` or `testsigning on`!** Just extract and double-click `GV100_Tuner_Studio.exe`.  
+> - **Optional 4th-Axis HBM2 OC (`gv100hbm_locked.sys`) or Micro-Driver Channel (`gv100vbios.sys`)**: Binaries in `drivers/unsigned/` are clean unsigned (`NotSigned`) builds pending Microsoft EV Attestation Signing. Sign locally with your own test certificate only on a dedicated `testsigning on` machine; never use leaked certificates and never launch kernel anti-cheat games with `testsigning on`.
 
 ---
 
-## Quickstart (5-Step Safe Workflow)
+## Quickstart (Two-Tier Workflow)
 
-1. **Sign the Unsigned Micro-Drivers Locally (Preview Build)**  
-   On a test-signing-enabled machine, sign `drivers/unsigned/gv100vbios.sys` and `gv100hbm_locked.sys` with your local test certificate.
-2. **Launch & Dump Your Clean Stock VBIOS**  
-   Extract the release archive to a local folder and run **`GV100_Tuner_Studio.exe`** (prompts UAC):
-   - Go to **Devices & Drivers (`设备与驱动`)** → click **Dump Stock VBIOS (`导出本机 VBIOS`)** to save `vbios_stock_*.bin` cleanly before any modification.
-   - Click **Probe PPO Resolver (`检测跨版本 PPO 解除器`)** to verify dynamic slot matching and `flags == 0` safety proof on your driver version.
-3. **Install Micro-Driver Services**  
-   In **Devices & Drivers**, click **Install / Update Driver Services (`安装 / 更新驱动服务`)** and point to the folder containing your signed `.sys` files.
-4. **Stage Safe Quad-Unlock Boot Profile & Reboot**  
-   In **Tuning (`调校`)**, choose a preset (e.g., **`★ Sweet-Spot Quad-Unlock`** `+382 / VF +150 / HBM 1026 MHz / +17%`) and click **Save for Next Boot (`保存为下次开机配置`)**. Reboot normally (avoid Fast Startup).
-5. **Tune Your V/F Curve Live with Visual Feedback**  
-   After rebooting, open **GV100 Tuner Studio** and verify the top-right **`● Zero-Resident (零常驻)`** pill. Switch to the **`V/F Curve (V/F 曲线)`** tab:
-   - Drag the V/F offset slider or click quick chips (`+0 / +150 / +180 / +210 / +225`) while watching the 127-point curve shift relative to your `VRel` voltage wall and frequency ceiling.
-   - Click **Apply Live (`立即实时应用`)** to test new offsets in 5 ms **without writing them to boot** — if pushing for `2.0 GHz` (`+210/+225`) ever triggers a TDR, a simple reboot safely resets back to your stable boot profile!
+### Mode A (Recommended · Gaming / Daily Driverless 3-Axis Mode)
+
+Best for gamers and everyday users: **Zero custom kernel drivers, no `testsigning`, anti-cheat safe**.
+
+1. **Launch & Auto-Check**  
+   Extract the archive and double-click **`GV100_Tuner_Studio.exe`** (prompts UAC). On first launch, the **3-Step QuickStart modal** automatically locks onto your V100 (skipping any display GPU) and dumps a clean stock `vbios_stock_*.bin` backup.
+2. **Apply Preset & Activate**  
+   Click **Apply "Gaming Driverless (3-Axis)" Preset** (`+382 MHz` Core / `+150 MHz` V/F / `+17%` Power / stock `877.5 MHz` HBM2) → click **Save Configuration** (writes native `Class\...\vbios`):
+   - **Consumer / Modded WDDM drivers (e.g., RainCandy 582.41)**: Click **Hot-Reload (No Reboot)** to activate in ~2–3 seconds (brief screen flicker if attached to a display; seamless on compute-only cards).
+   - **Official NVIDIA GRID drivers (e.g., 582.78)**: Hot-reload is automatically guarded; perform a normal Windows **Restart** (do not use Fast Startup Shut Down).
+3. **Tune V/F Live & Instant Rollback**  
+   Open the **`V/F Curve`** tab to test offsets live in ~5 ms with the 127-point hardware graph. Click **Restore Factory Default** anytime to revert cleanly.
+
+> [!NOTE]
+> **After Updating or Reinstalling NVIDIA Drivers**: Reinstalling drivers clears the `Class\...\vbios` key. `v0.4` automatically detects this drift at startup and offers a **one-click reapply** banner in **Devices & Drivers**.
+
+### Mode B (Advanced · Full 4-Axis Research / Benchmark Mode with HBM2 OC)
+
+For users who want **`1,034 GB/s` HBM2 overclocking** or hosts running **shutdown `pnputil /remove-device` scripts**:
+
+1. On a `testsigning on` test machine, sign `drivers/unsigned/gv100hbm_locked.sys` (and optionally `gv100vbios.sys`) with your local test certificate.
+2. Open **GV100 Tuner Studio** → **Devices & Drivers** → click **Install / Update Driver Services** (auto-discovers local `drivers/` folders).
+3. Switch to **Tuning** → pick **`Research Full (4-Axis + HBM2)`** (`+382 / VF +150 / HBM 1026 MHz / +17%`) → click **Save Configuration** → **Restart Windows normally** (avoid Fast Startup).
+4. After reboot, verify **`● Zero-Resident`** in the top bar and read your live HBM2 frequency from the **`HBM2 Measured`** KPI card (hardware cycle counter, whereas `nvidia-smi` always reports the static `877 MHz` VBIOS table value).
 
 ---
 
-## Pause, Resume & Full Uninstall
+## Maintenance, Recovery & Full Uninstall
 
 - **Temporarily Pause for CPU Overclocking / Removing GPU** *(preserves all saved profiles & patched ROM)*:
   ```powershell
@@ -161,47 +185,60 @@ V0.3/
   ```powershell
   powershell -ExecutionPolicy Bypass -File ".\tools\resume_gpu_tuner.ps1"
   ```
-- **Revert to Stock Clocks / Power**: Open GUI → click **Restore Factory Default (`恢复原厂默认`)** → Reboot.
-- **Complete Uninstall & Clean OS Restore**: Open GUI → **Devices & Drivers** → **Uninstall Drivers & Boot Task**, or run in an Administrator PowerShell:
+- **Revert to Stock Clocks / Power**: Open GUI → click **Restore Factory Default** → Hot-Reload (consumer WDDM) or Restart (GRID / HBM2).
+- **Complete Uninstall & Clean OS Restore** *(v0.4 scopes ECC restore strictly to whitelisted V100s, never touching consumer display GPUs)*:
   ```powershell
   powershell -ExecutionPolicy Bypass -File ".\tools\restore_stock_env.ps1" -DisableTestSigning
   ```
-
----
-
-## Risks & Disclaimer
-
-1. **Hardware & Silicon Safety**: Even without SPI Flash writes, pushing clocks or power beyond verified bounds (`Core Cap > +382 MHz`, `V/F > +180 MHz`, `HBM2 > 1026 MHz`, `Power > +17%`) can cause ECC DBEs, permanent HBM2 retired pages, silent compute errors, `0x116` BSODs, or VRM/adapter overheating. **Always keep `ECC = Enabled`** and verify stability with bit-exact workloads before saving aggressive V/F offsets to boot.
-2. **Anti-Cheat Warning**: Do **not** launch kernel anti-cheat games (BattlEye, EAC, Vanguard, etc.) while `testsigning on` or unsigned/test-signed drivers are configured on your system.
-3. **Bug Reports & Community Testing**: If testing on other GV100 SKUs (SXM2-32GB, PCIe-16/32GB, V100S) or newer driver branches, please attach `boot_profile.json`, `boot_apply_receipt.json`, and the GUI **Logs** tab output in a GitHub Issue.
+- **Cold-Power-Cycle Recovery (Half-Initialized / NVML `Not Found`)**:  
+  Because physical SPI Flash is never touched, if extreme settings ever leave the GPU half-initialized or unenumerated by NVML, simply **Shut Down completely → unplug AC power for 30 seconds to drain capacitors → power back on** to return 100% to factory state.
+- **Windows Fast Startup Notice**: Always use **Restart** (not Shut Down) when applying VBIOS or HBM2 boot changes, or disable Fast Startup (`powercfg /h off`). `v0.4` automatically warns when `HiberbootEnabled=1` is detected.
 
 ---
 
 ## Changelog
 
+### `v0.4` (2026-12-11 · Multi-GPU + Universal 4F/BIT + Native Class Key + 3-Step QuickStart)
+- **Universal Multi-Segment VBIOS Checksum Engine (`88.00.4F.00.09` Fixed)**
+  - Rewrote `vbios_patcher.py` with a full `55AA/PCIR` + `VN/NPDS (ct=0xE0)` chain walker and segment-coverage verifier (removing the hardcoded `0x1E400` length), fixing missing secondary checksums (e.g., `0x3DDFF`) on `88.00.4F.00.09` and other newer GV100 ROMs.
+  - Achieved **100% bit-exact parity (327,680 / 327,680 bytes, 0 diffs)** against real community-dumped stock & booted `88.00.4F.00.09` ROMs; added OEM `tgp_index` bounds protection and a human-readable BIT table changelog (`BIT_C[2]` 4-byte V/F unlock, VPState/P0/TGP, `clkprog`).
+- **Two-Tier Product Split & Native `Class`-Key Driverless Channel**
+  - Separated **★ Gaming Driverless (3-Axis: Core + Power + V/F)** (zero kernel drivers, no `testsigning`, BattlEye/EAC safe) from **Research Full (4-Axis + HBM2)** with a redesigned 4-preset bar.
+  - Defaults fresh systems to Windows' native `Control\Class\{4d36e968-...}\000X\vbios` channel while seamlessly preserving `gv100vbios.sys` on hosts that already use it (e.g., shutdown `pnputil /remove-device` workflows).
+  - Added ~3s **`Hot-Reload (No Reboot)`** (`pnputil /restart-device`) for consumer/modded WDDM drivers with automatic hard safety guards blocking official NVIDIA GRID drivers (`nvgrid*.cat`/`nvdm*.cat`, preventing `DxgKrnl Event 456` / Code 31) and active HBM2 sessions.
+  - Added **driver-reinstall Class-key drift detection** with a one-click reapply banner.
+- **Heterogeneous Multi-GPU & Dual-Driver Isolation**
+  - Upgraded NVML dual-driver loader, NvAPI V/F controller, PPO clearer, VBIOS extractor, Class-key mapper, and `restore_stock_env.ps1` to bind strictly by PCI BDF to whitelisted V100s — safely skipping consumer display GPUs (e.g., GTX 960 + 2× V100) and fixing an `nvmlShutdown()` handle leak.
+  - Added a header **Target GPU selector**, **Multi-V100 sync toggle**, and a clickable **Detected NVIDIA GPUs** table.
+- **Out-of-the-Box UX & Reliability Hardening**
+  - Added first-launch **3-Step QuickStart modal** (plus persistent `? Guide` button), automatic stock VBIOS backup on first run, and local `drivers/` auto-discovery.
+  - Hardened `--boot-apply` with 10s bounded probes, a 180s watchdog, and a 5-minute Task Scheduler limit to eliminate startup hangs.
+  - Fixed stale `MeasuredKHz` across reboots via volatile `RuntimeBootGuard\MeteredThisBoot` and pre-start HBM diagnostic cleanup; added telemetry guards (hotspot hint at `≥70 °C` core, prominent `ECC OFF` alert, Fast Startup warning, and 30s cold-power-cycle recovery guidance).
+
 ### `v0.3` (2026-12-09 · Quad-Unlock + Real-Time V/F Curve Graph)
-- **Dedicated Peer `V/F Curve` Tab & Live 127-Point Hardware Graph**
-  - Promoted V/F curve tuning to a first-class top-level tab alongside **Tuning**, **Devices & Drivers**, and **Logs** (`Tuning` streamlined back to 3 spacious boot-apply sliders + one-click shortcut to the V/F graph).
-  - Implemented `VfCurveCanvas` plotting all **127 real hardware V/F points** (`NvAPI 0x21537AD4`, `450–1237.5 mV` in `6.25 mV` steps) with stock dashed baseline, active cyan hardware curve, synchronous live-drag preview curve, temperature-aware `VRel` voltage wall line, frequency cap line, live `(VDDC, SM)` operating indicator, interactive hover crosshair tooltip, and `Active Zone (550–1150 mV)` / `Full Range (450–1250 mV)` toggle.
-  - Added quick offset chips (`+0 / +150 / +180 / +210 / +225`), one-click live zero reset, and direct boot-profile sync button.
-- **2.0 GHz+ Breakthrough Verification**
-  - Verified **`2010 MHz` Cap + `+225 MHz` V/F Offset + `1026 MHz` HBM2 + `351 W`** on test sample (`ECC=Enabled`): **`94.70 TFLOPS`** Tensor (`0.2808 TF/W`), **`19.68 TFLOPS`** FP32, **`~16,200`** Time Spy Graphics, `0/634` SHA-256 mismatches, `0/0` ECC errors.
-- **Maintenance Utilities**
-  - Bundled lossless [pause_gpu_tuner.ps1](tools/pause_gpu_tuner.ps1) and [resume_gpu_tuner.ps1](tools/resume_gpu_tuner.ps1) for safe CPU overclocking / hardware disconnects without losing saved GPU profiles.
+- Promoted **V/F Curve** to a dedicated peer tab with `VfCurveCanvas` plotting all 127 real hardware V/F points (`NvAPI 0x21537AD4`), temperature-aware `VRel` wall, live `(VDDC, SM)` dot, interactive hover crosshair, and quick offset chips.
+- Verified `2010 MHz` Cap + `+225 MHz` V/F + `1026 MHz` HBM2 + `351 W`: **`94.70 TFLOPS`** Tensor, **`19.68 TFLOPS`** FP32, **`~16,200`** Time Spy Graphics, `0/634` SHA-256 mismatches, `0/0` ECC.
+- Bundled lossless [pause_gpu_tuner.ps1](tools/pause_gpu_tuner.ps1) and [resume_gpu_tuner.ps1](tools/resume_gpu_tuner.ps1).
 
 ### `v0.2` (2026-12-06 · Plan A V/F Curve Offset Integration)
-- Added **Plan A** 4-byte `BIT_C[2]` (`CLK_DOMAIN 3.0`) GPCCLK `[-500, +500] MHz` V/F offset unlock to the dynamic VBIOS patcher.
-- Added pure user-mode `vf_controller.py` (`NvAPI_GPU_SetPstates20 0x0F4DAE6B`, live VDDC `0x465F9BCF`, PerfCap `0x3D358A0C`) and Step 4 startup auto-apply in `--boot-apply`.
-- Verified **`92.21 TFLOPS`** Tensor / **`19.11 TFLOPS`** FP32 at `1912 MHz / +180 MHz / 350 W` with zero SHA-256 or ECC errors.
+- Added **Plan A** 4-byte `BIT_C[2]` GPCCLK `[-500, +500] MHz` V/F offset unlock, pure user-mode `vf_controller.py`, and `--boot-apply` Step 4 auto-apply (`92.21 TFLOPS` Tensor / `19.11 TFLOPS` FP32 at `1912 MHz / +180 MHz / 350 W`).
 
 ### `v0.1` (2026-12-04 · Initial Internal Preview)
-- Initial portable `GV100_Tuner_Studio.exe` with 3-axis RAM-only unlock (Core Cap `±500 MHz`, HBM2 35-step `648–1107 MHz`, Power `±33%` + cross-version RAM-only PPO `0xFD` clearer), user-mode VBIOS extractor, HVCI-audited `v1.2.0.0` micro-drivers (`gv100vbios.sys` & `gv100hbm_locked.sys`), and 44.55-minute thermal steady-state + Eco efficiency validation.
+- Initial portable `GV100_Tuner_Studio.exe` with 3-axis RAM-only unlock (Core Cap, HBM2 35-step, Power + RAM-only PPO `0xFD` clearer), user-mode VBIOS extractor, HVCI-audited `v1.2.0.0` micro-drivers, and 44.55-minute thermal steady-state + Eco validation.
+
+---
+
+## Risks & Disclaimer
+
+1. **Hardware, Hotspot & Silicon Safety**: Even without SPI Flash writes, pushing clocks or power beyond verified bounds (`Core Cap > +382 MHz`, `V/F > +180 MHz`, `HBM2 > 1026 MHz`, `Power > +17%`) can cause ECC DBEs, permanent HBM2 retired pages, silent compute errors, `0x116` BSODs, or VRM/adapter overheating. **Always keep `ECC = Enabled`** (no error telemetry is logged when ECC is off) and note that ~`70 °C` core temperature can correspond to ~`85 °C` hotspot near thermal throttle.
+2. **Anti-Cheat Warning**: The driverless 3-Axis Native Class-Key mode uses zero custom kernel drivers and requires no `testsigning`. However, if you enable `testsigning on` for 4th-axis HBM2 overclocking, **never** launch kernel anti-cheat games (BattlEye, EAC, Vanguard, etc.) in that configuration.
+3. **Bug Reports & Community Testing**: If testing on other GV100 SKUs (SXM2-32GB, PCIe-16/32GB, V100S), other VBIOS revisions, or newer driver branches, please attach `boot_profile.json`, `boot_apply_receipt.json`, and the GUI **Logs** tab output in a GitHub Issue.
 
 ---
 
 ## References & Acknowledgments
 
-This project builds upon hardware documentation, reverse-engineering research, and open-source methodology from the GPU research community. We gratefully acknowledge the following upstream projects:
+This project builds upon hardware documentation, reverse-engineering research, and community hardware testing. We gratefully acknowledge the following upstream projects and contributors:
 
 | Project / Resource | Contribution & Reference Role |
 | :--- | :--- |
@@ -214,8 +251,9 @@ This project builds upon hardware documentation, reverse-engineering research, a
 | **[cachenetics/170tune](https://github.com/cachenetics/170tune)** | Inspired the `hbm-gate` 7-pattern + Rowhammer bit-exact VRAM certification gate and deterministic 1-bit fault-injection self-test design. |
 | **[duggasco/CMP100-210](https://github.com/duggasco/CMP100-210)** | Volta GV100 architecture firmware/hardware behavior and memory/PLL unlock notes. |
 | **[QuixiAI/nvdriver](https://github.com/QuixiAI/nvdriver)** & **[pigeon-labs-stack/v100-sxm2-reference](https://github.com/pigeon-labs-stack/v100-sxm2-reference)** | GV100 `v100_hbm_ndiv` / `NV_THERM_VID0_PWM_1` L3 PLM documentation and V100 SXM2 800-pin power / SMBus / `PWR_BRK` hardware carrier reference. |
-| **[physicsdolphin/nv-uefi-unlocker](https://github.com/physicsdolphin/nv-uefi-unlocker)** | Pre-boot UEFI DXE GPU unlocking architecture studied during Phase C1 feasibility evaluation prior to standardizing on Windows zero-resident micro-drivers. |
+| **[physicsdolphin/nv-uefi-unlocker](https://github.com/physicsdolphin/nv-uefi-unlocker)** | Pre-boot UEFI DXE GPU unlocking architecture studied during Phase C1 feasibility evaluation prior to standardizing on Windows zero-resident workflows. |
 | **[GamersNexus — NVIDIA TITAN V Overclocking Analysis](https://gamersnexus.net/guides/3172-nvidia-titana-v-gpu-core-vs-hbm2-memory-overclocking)** | Real-world GV100 (TITAN V) hardware VDDC vs. V/F curve offset measurements that helped prove V100's `1785 MHz` `VRel` cap could be surpassed via V/F shifting without overvolting. |
+| **Community Testers & Feedback Contributors** | Special thanks to community members who contributed real `88.00.4F.00.09` stock/patched ROM fixtures, heterogeneous `GTX 960 + 2× V100` dual-driver diagnostics, RainCandy 582.41 native Class-key + `pnputil /restart-device` hot-reload field tests, and the driverless 3-axis gaming split! |
 
 ---
 
@@ -223,11 +261,11 @@ This project builds upon hardware documentation, reverse-engineering research, a
 
 **GV100 Tuner Studio** was co-developed by the project maintainer alongside AI-assisted systems research and engineering:
 
-- **Project Lead & Maintainer**: Defined project goals, safety boundaries, and product direction; built and maintained the physical V100-SXM2 testbench; executed all real-hardware reboots, thermal/power monitoring, 3DMark Time Spy runs, real-world gaming tests, and UI/UX acceptance reviews.
+- **Project Lead & Maintainer**: Defined project goals, safety boundaries, and product direction; built and maintained the physical V100-SXM2 testbench; executed all real-hardware reboots (including live GRID hot-reload boundary testing), thermal/power monitoring, 3DMark Time Spy runs, real-world gaming tests, and UI/UX acceptance reviews.
 - **Lead AI Co-Developer — Antigravity (Google DeepMind / Gemini)**:
   - **Reverse Engineering & Quad-Unlock Breakthroughs**: Analyzed `nvlddmkm` `WAR1` power clamping (`CL <= 0x015A30DD`), isolated the physical InfoROM `PPO (0xFD)` 300 W client lock, engineered the cross-driver-version pure-RAM `nvmlInternalGetExportTable` (`RmControl 0x2080E61E`, dynamic `flags == 0` proof) PPO clearer, and derived the GV100 `VRel(T)` voltage wall and Plan A 4-byte `BIT_C[2]` GPCCLK `±500 MHz` V/F curve unlock.
-  - **Anti-BYOVD Kernel Micro-Drivers (`v1.2.0.0`)**: Designed, implemented, and statically audited the zero-IOCTL, HVCI-compliant `gv100vbios.sys` (14-SKU whitelist, built-in PCI Option ROM checksum validation, `AutoDisarm=1`) and `gv100hbm_locked.sys` (14-SKU + `PMC_BOOT_0` validation, 35-step symmetric HBM2 table, `REG_OPTION_VOLATILE` once-per-boot lock, ephemeral BAR0 mapping) along with WDK `InfVerif /v /u` Attestation CAB packaging.
-  - **Desktop Studio & Automation (`v0.1` → `v0.3`)**: Built the standalone `GV100_Tuner_Studio.exe` desktop suite, dynamic zero-hardcoded-offset BIT VBIOS patcher, pure user-mode NvAPI VBIOS extractor, real-time 127-point hardware `VfCurveCanvas` and NvAPI V/F controller, self-contained `--boot-apply` zero-resident startup engine, and lossless pause/resume/restore scripts.
+  - **Anti-BYOVD Kernel Micro-Drivers (`v1.2.0.0`)**: Designed, implemented, and statically audited the zero-IOCTL, HVCI-compliant `gv100vbios.sys` and `gv100hbm_locked.sys` micro-drivers along with WDK `InfVerif /v /u` Attestation CAB packaging.
+  - **Desktop Studio & Multi-GPU Evolution (`v0.1` → `v0.4`)**: Built the standalone `GV100_Tuner_Studio.exe` desktop suite, universal `55AA/PCIR`+`VN/NPDS` chain-walking BIT VBIOS patcher, native Class-key driverless channel with GRID hot-reload guard, heterogeneous multi-GPU & dual-driver PCI BDF isolation, 3-step QuickStart onboarding, real-time 127-point hardware `VfCurveCanvas`, hang-proof `--boot-apply` engine, and automated regression & screenshot QA suites.
   - **Deterministic Verification Suite**: Implemented `exp_b3_core_verify.py` (327,680-thread SHA-256 bit-exact Tensor/FP32 verification), `exp_a_hbm_gate.py` (1-bit fault-injection + 7-pattern/Rowhammer VRAM gate), and `exp_sweetspot_soak.py` (44.55-minute continuous thermal-soak validator).
 - **AI Research & Technical Review — OpenAI Codex**:
   - **Prior-Art Survey & Test Methodology**: Compiled Volta/professional GPU unlock references and designed the staged single-axis → combined-load → rollback validation plan (coordinated via local MCP mailbox).
